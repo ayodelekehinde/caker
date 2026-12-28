@@ -19,12 +19,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Divider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,29 +34,44 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.ayodele.caker.R
 import com.ayodele.caker.domain.Cake
 
 @Composable
-fun CakeApp(modifier: Modifier = Modifier) {
+fun CakeListScreen(
+    state: CakeState,
+    onIntent: (CakeIntent) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         PullToRefreshBox(
-            isRefreshing = false,
-            onRefresh = { },
-            modifier = Modifier.padding(innerPadding)
+            isRefreshing = state.isLoading,
+            onRefresh = { onIntent(CakeIntent.Load) },
+            modifier = Modifier.fillMaxSize().padding(innerPadding)
         ) {
             Column {
                 Text(
-                    text = "Caker",
+                    text = stringResource(R.string.app_name),
                     modifier = Modifier.padding(8.dp),
                     style = MaterialTheme.typography.headlineLargeEmphasized.copy(
                         fontWeight = FontWeight.Bold
                     )
                 )
-                CakeList(cakes = emptyList())
+
+                when {
+                    state.cakes.isNotEmpty() -> CakeList(cakes = state.cakes)
+                    !state.isLoading -> RetryMessage(
+                        message = stringResource(R.string.no_cakes),
+                        retry = { onIntent(CakeIntent.Load) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     }
@@ -122,7 +136,8 @@ private fun CakeItem(
                 modifier = Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)),
                 contentScale = ContentScale.Crop,
                 model = cake.image,
-                contentDescription = "cake image"
+                error = painterResource(R.drawable.ic_cake_placeholder),
+                contentDescription = null
             )
             Text(
                 text = cake.title,
@@ -138,13 +153,13 @@ private fun CakeItem(
 }
 
 @Composable
-private fun ErrorMessage(
+private fun RetryMessage(
     modifier: Modifier = Modifier,
     message: String,
     retry: () -> Unit
 ) {
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ){
         Column(
@@ -157,7 +172,7 @@ private fun ErrorMessage(
             Button(
                 onClick = retry,
             ){
-                Text(text = "Retry")
+                Text(text = stringResource(R.string.retry))
             }
         }
     }

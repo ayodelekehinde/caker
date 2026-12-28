@@ -6,6 +6,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import kotlinx.coroutines.CancellationException
+
 private const val URL = "https://raw.githubusercontent.com/Waracle/mobile-coding-test-api/refs/heads/main/cakes"
 
 class CakeRepositoryImpl(

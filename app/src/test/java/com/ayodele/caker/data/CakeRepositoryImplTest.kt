@@ -6,14 +6,11 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.ServerResponseException
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.JsonConvertException
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -94,11 +91,7 @@ class CakeRepositoryImplTest {
 
     private suspend fun fetchCakes(handler: MockRequestHandler): Result<List<Cake>> =
         HttpClient(MockEngine) {
-            install(ContentNegotiation) {
-                json()
-                json(contentType = ContentType.Text.Plain)
-            }
-            expectSuccess = true
+            configureCakeApi()
             engine { addHandler(handler) }
         }.use { client ->
             CakeRepositoryImpl(client).getCakes()
