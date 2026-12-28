@@ -36,10 +36,6 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 The [unit tests](app/src/test/java/com/ayodele/caker) use JUnit, Kotlin coroutine test dispatchers, a fake repository and Ktor’s mock engine. They run locally without an emulator or live API requests. Open `app/build/reports/tests/testDebugUnitTest/index.html` for the results.
 
-**Known issue**
-
-Two repository tests for empty arrays and malformed JSON use `application/json` responses. The [Ktor configuration](app/src/main/java/com/ayodele/caker/data/CakeHttpClient.kt) registers JSON decoding only for `text/plain`, the content type used by the raw GitHub feed. Those tests fail before the expected decoding behavior can be verified.
-
 ## AI assistance
 
 I used AI during development in the following areas.
