@@ -2,6 +2,7 @@ package com.ayodele.caker.presentation.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ayodele.caker.domain.Cake
 import com.ayodele.caker.domain.GetCakesUseCase
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,12 @@ class CakeViewModel(private val getCakes: GetCakesUseCase) : ViewModel() {
     fun onIntent(cakeIntent: CakeIntent) {
        when(cakeIntent){
            CakeIntent.Load -> loadData()
+           is CakeIntent.CakeClicked -> selectCake(cake = cakeIntent.cake)
+           CakeIntent.DismissDialog -> selectCake(cake = null)
        }
+    }
+    private fun selectCake(cake: Cake?) {
+        state.update { it.copy(selectedCake = cake) }
     }
     private fun loadData(){
         if (state.value.isLoading) return

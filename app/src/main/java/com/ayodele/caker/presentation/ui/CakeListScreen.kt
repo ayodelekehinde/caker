@@ -6,6 +6,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,13 +47,31 @@ import com.ayodele.caker.domain.Cake
 fun CakeListScreen(
     state: CakeState,
     onIntent: (CakeIntent) -> Unit,
-    modifier: Modifier = Modifier
 ) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    CakeListContent(
+        state = state,
+        onIntent = onIntent
+    )
+    state.selectedCake?.let {
+        CakeDetailsDialog(
+            cake = it,
+            onDismissRequest = { onIntent(CakeIntent.DismissDialog) },
+        )
+    }
+}
+
+@Composable
+fun CakeListContent(
+    state: CakeState,
+    onIntent: (CakeIntent) -> Unit,
+) {
+    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         PullToRefreshBox(
             isRefreshing = state.isLoading,
             onRefresh = { onIntent(CakeIntent.Load) },
-            modifier = Modifier.fillMaxSize().padding(innerPadding)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
             Column {
                 Text(
@@ -65,12 +83,19 @@ fun CakeListScreen(
                 )
 
                 when {
-                    state.cakes.isNotEmpty() -> CakeList(cakes = state.cakes)
-                    !state.isLoading -> RetryMessage(
-                        message = stringResource(R.string.no_cakes),
-                        retry = { onIntent(CakeIntent.Load) },
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    state.cakes.isNotEmpty() -> {
+                        CakeList(
+                            cakes = state.cakes,
+                            onItemClick = { onIntent(CakeIntent.CakeClicked(it)) }
+                        )
+                    }
+                    !state.isLoading || state.loadFailed -> {
+                        RetryMessage(
+                            message = stringResource(id = if (state.loadFailed) R.string.cake_load_error else R.string.no_cakes),
+                            retry = { onIntent(CakeIntent.Load) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
             }
         }
@@ -81,6 +106,7 @@ fun CakeListScreen(
 private fun CakeList(
     modifier: Modifier = Modifier,
     cakes: List<Cake>,
+    onItemClick: (Cake) -> Unit
 ) {
     val rowDuration = 520
     val stagger = 110
@@ -102,17 +128,20 @@ private fun CakeList(
         itemsIndexed(cakes, key = { _, cake -> cake.title }) { index, cake ->
             CakeItem(
                 cake = cake,
-                modifier = Modifier.animateItem(
-                    fadeInSpec = tween(durationMillis = 300),
-                    fadeOutSpec = tween(durationMillis = 200),
-                    placementSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                ).graphicsLayer {
-                    val delay = index.coerceAtMost(lastStagger) * stagger
-                    val fraction = ((elapsed.value - delay) / rowDuration).coerceIn(0f, 1f)
-                    val progress = FastOutSlowInEasing.transform(fraction)
-                    alpha = progress
-                    translationY = 56.dp.toPx() * (1f - progress)
-                }
+                onClick = { onItemClick(cake) },
+                modifier = Modifier
+                    .animateItem(
+                        fadeInSpec = tween(durationMillis = 300),
+                        fadeOutSpec = tween(durationMillis = 200),
+                        placementSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    )
+                    .graphicsLayer {
+                        val delay = index.coerceAtMost(lastStagger) * stagger
+                        val fraction = ((elapsed.value - delay) / rowDuration).coerceIn(0f, 1f)
+                        val progress = FastOutSlowInEasing.transform(fraction)
+                        alpha = progress
+                        translationY = 56.dp.toPx() * (1f - progress)
+                    }
             )
         }
     }
@@ -121,10 +150,11 @@ private fun CakeList(
 @Composable
 private fun CakeItem(
     modifier: Modifier = Modifier,
-    cake: Cake
+    cake: Cake,
+    onClick: () -> Unit
 ) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clickable { onClick() },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -133,7 +163,9 @@ private fun CakeItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(
-                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)),
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(8.dp)),
                 contentScale = ContentScale.Crop,
                 model = cake.image,
                 error = painterResource(R.drawable.ic_cake_placeholder),
