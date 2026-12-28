@@ -19,7 +19,7 @@ import org.junit.Test
 import java.io.IOException
 
 class CakeRepositoryImplTest {
-    private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
+    private val jsonHeaders = headersOf(HttpHeaders.ContentType, "text/plain")
 
     @Test
     fun `maps API fields and preserves response order and duplicate titles`() = runTest {
