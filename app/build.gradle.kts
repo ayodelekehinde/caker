@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)
+    testImplementation(ktorLibs.client.mock)
     testImplementation(libs.kotlinx.coroutines.test)
 
 }
